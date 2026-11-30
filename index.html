@@ -1242,55 +1242,77 @@ function renderEq(box){
 }
 const ctOf = u => (CTL||[]).find(c => fold(c.pseudo)===fold(u)) || {};
 const ctDig = s => String(s||"").replace(/\D/g,"");
+let ARL = null, AR_TRY = false, CTV = false, CTDEL = null, CTNEW = "";
+async function arLoad(){ try { ARL = await sbMg("ar_list"); } catch(_){ ARL = ARL || []; } if (TAB==="ct") renderMe(); }
+const arOf = u => (ARL||[]).filter(a => fold(a.pseudo)===fold(u));
 function renderCt(box){
   if (!canEq()) { box.innerHTML = `<div class="card"><p class="muted">Réservé aux admins (Daniel, Félicien, Lucas, Stan).</p></div>`; return; }
   if (!CT_TRY) { CT_TRY = true; ctLoad(); }
   if (!EQ_TRY) { EQ_TRY = true; eqLoad(); }
+  if (!AR_TRY) { AR_TRY = true; arLoad(); }
   if (CTL===null) { box.innerHTML = `<div class="card"><h3>☎️ Contact</h3><p class="muted">Chargement…</p></div>`; return; }
-  const T = UNL.team || {}; const AC = T.acc || {}; const names = eqNames();
+  const T = UNL.team || {}; const AC = T.acc || {};
+  const names = [...new Set([...eqNames(), ...(CTL||[]).map(c => c.pseudo)])].sort((a,b) => a.localeCompare(b, "fr", {sensitivity:"base"}));
   const hs = (u, p) => (AC[u]||[]).filter(a => a.p===p).map(a => a.h);
   const q = CTQ.trim(); const qf = fold(q.replace(/^@/,"")), qd = ctDig(q);
-  let hits = [];
+  let hits = names;
   if (q) hits = names.filter(n => { const c = ctOf(n);
     if (CTF==="discord") return fold(n).includes(qf) || fold(c.nom||"").includes(qf);
     if (CTF==="tel") return qd.length>0 && (ctDig(c.phone).includes(qd) || ctDig(c.phone).includes(qd.replace(/^0/,"")));
     if (CTF==="snap") return qf && (fold(c.snap).includes(qf) || hs(n,"Snapchat").some(h => fold(h).includes(qf)));
     return qf && (fold(c.insta).includes(qf) || hs(n,"Instagram").some(h => fold(h).includes(qf)));
-  }).slice(0,15);
-  const u = names.find(n => n===CTSEL) || null;
+  });
+  const u = names.find(n => n===CTSEL) || (CTSEL || null);
   const lab = {discord:"Pseudo Discord ou nom", tel:"Numéro de téléphone", snap:"Snapchat", insta:"Instagram"};
-  const sub = n => { const c = ctOf(n); return CTF==="tel" ? (c.phone||"") : CTF==="snap" ? (c.snap || hs(n,"Snapchat").map(h => "@"+h).join(", ")) : CTF==="insta" ? (c.insta || hs(n,"Instagram").map(h => "@"+h).join(", ")) : ""; };
-  const list = hits.length ? `<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${hits.map(n => `<button type="button" data-ctopen="${esc(n)}" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-align:left;cursor:pointer;padding:8px 10px;border:1px solid ${n===u ? "var(--accent,#7c5cff)" : "var(--line)"};border-radius:10px;background:transparent;color:var(--ink);font:inherit"><b style="flex:1;min-width:120px">${esc(n)}${ctOf(n).nom ? ` <span class="muted" style="font-weight:400;font-size:13px">· ${esc(ctOf(n).nom)}</span>` : ""}</b>${sub(n) ? `<span class="muted" style="font-size:13px">${esc(sub(n))}</span>` : ""}${eqBadge(eqOf(n))}</button>`).join("")}</div>` : (q ? `<p class="muted" style="font-size:13px;margin:8px 0 0">Aucun clippeur trouvé avec ce ${lab[CTF].toLowerCase()}.</p>` : "");
+  const sub = n => { const c = ctOf(n); return CTF==="tel" ? (c.phone||"") : CTF==="snap" ? (c.snap || hs(n,"Snapchat").map(h => "@"+h).join(", ")) : CTF==="insta" ? (c.insta || hs(n,"Instagram").map(h => "@"+h).join(", ")) : (c.phone||""); };
+  const list = hits.length ? `<p class="muted" style="font-size:12px;margin:8px 0 0">${hits.length} personne${hits.length>1?"s":""}${q?" trouvée"+(hits.length>1?"s":""):" au total"}</p><div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;max-height:420px;overflow:auto">${hits.map(n => `<button type="button" data-ctopen="${esc(n)}" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-align:left;cursor:pointer;padding:8px 10px;border:1px solid ${n===u ? "var(--accent,#7c5cff)" : "var(--line)"};border-radius:10px;background:transparent;color:var(--ink);font:inherit"><b style="flex:1;min-width:120px">${esc(n)}${ctOf(n).nom ? ` <span class="muted" style="font-weight:400;font-size:13px">· ${esc(ctOf(n).nom)}</span>` : ""}</b>${sub(n) ? `<span class="muted" style="font-size:13px">${esc(sub(n))}</span>` : ""}${eqBadge(eqOf(n))}</button>`).join("")}</div>` : `<p class="muted" style="font-size:13px;margin:8px 0 0">Aucun clippeur trouvé avec ce ${lab[CTF].toLowerCase()}.</p>`;
   let fiche = "";
   if (u) {
     const c = ctOf(u); const ico = {TikTok:"🎵",Instagram:"📸",Snapchat:"👻"}; const url = a => a.p==="TikTok" ? `https://www.tiktok.com/@${a.h}` : a.p==="Instagram" ? `https://www.instagram.com/${a.h}/` : `https://www.snapchat.com/add/${a.h}`;
-    const accs = ["TikTok","Instagram","Snapchat"].map(p => { const L = (AC[u]||[]).filter(a => a.p===p); return `<div style="margin-top:8px"><b>${ico[p]} ${p}</b> <span class="muted" style="font-size:12px">${L.length} compte${L.length>1?"s":""}</span>${L.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${L.map(a => `<a href="${esc(url(a))}" target="_blank" rel="noopener" style="padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;text-decoration:none;color:var(--ink)${a.off ? ";opacity:.5" : ""}">@${esc(a.h)}${a.off ? " (retiré)" : ""}</a>`).join("")}</div>` : ""}</div>`; }).join("");
+    const pend = arOf(u).filter(a => !a.done_at);
+    const accs = ["TikTok","Instagram","Snapchat"].map(p => { const L = (AC[u]||[]).filter(a => a.p===p); const PA = pend.filter(a => a.platform===p && a.action==="add");
+      const chip = a => { const del = pend.find(r => r.action==="del" && r.platform===p && fold(r.handle)===fold(a.h)); const k = p+"|"+a.h;
+        const conf = CTDEL && CTDEL.k===k ? (CTDEL.step===1 ? `<span style="font-size:13px">Supprimer @${esc(a.h)} ? <button class="btn ghost" type="button" data-ctdelyes="${esc(k)}" style="padding:2px 10px">Oui</button> <button class="btn ghost" type="button" data-ctdelno="1" style="padding:2px 10px">Non</button></span>` : `<span style="font-size:13px;color:#ef4444">Es-tu vraiment sûr de vouloir supprimer @${esc(a.h)} de son dashboard ? <button class="btn ghost" type="button" data-ctdelyes="${esc(k)}" style="padding:2px 10px">Oui, supprimer</button> <button class="btn ghost" type="button" data-ctdelno="1" style="padding:2px 10px">Non</button></span>`) : "";
+        return `<span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap"><a href="${esc(url(a))}" target="_blank" rel="noopener" style="padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;text-decoration:none;color:var(--ink)${a.off || del ? ";opacity:.5" : ""}">@${esc(a.h)}${a.off ? " (retiré)" : ""}${del ? " (suppression en attente)" : ""}</a>${!a.off && !del && !conf ? `<button type="button" title="Supprimer ce compte" data-ctdel="${esc(k)}" style="border:none;background:transparent;cursor:pointer;font-size:15px;padding:0 2px">🗑️</button>` : ""}${conf}</span>`; };
+      return `<div style="margin-top:8px"><b>${ico[p]} ${p}</b> <span class="muted" style="font-size:12px">${L.filter(a => !a.off).length} compte${L.filter(a => !a.off).length>1?"s":""} actif${L.filter(a => !a.off).length>1?"s":""}</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${L.map(chip).join("")}${PA.map(a => `<span style="padding:4px 10px;border:1px dashed var(--line);border-radius:999px;font-size:13px">@${esc(a.handle)} ⏳ ajout en attente <button type="button" title="Annuler" data-arcancel="${a.id}" style="border:none;background:transparent;cursor:pointer">✕</button></span>`).join("")}</div></div>`; }).join("");
+    const add = `<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center"><select id="ctAccP" style="flex:0 0 140px;width:140px"><option>TikTok</option><option>Instagram</option><option>Snapchat</option></select><input id="ctAccH" class="in" placeholder="@ du compte à ajouter" autocomplete="off" style="flex:1;min-width:160px"><button class="btn" type="button" id="ctAccAdd" ${CTBUSY?"disabled":""}>➕ Ajouter le compte</button></div><p class="muted" style="font-size:12px;margin:6px 0 0">Les ajouts et suppressions sont enregistrés tout de suite, puis appliqués à son dashboard (vues comprises) à la mise à jour suivante (22h et 00h10).</p>`;
     const wv = Math.round((T.wv||{})[u]||0); const all = Math.round((AC[u]||[]).filter(a => a.p!=="Snapchat").reduce((s,a) => s + Object.values(a.d||{}).reduce((x,y) => x + (y[0]||0), 0), 0));
     const sn = (T.since||{})[u];
+    let vues = "";
+    if (CTV) {
+      const days = {}; (AC[u]||[]).forEach(a => Object.entries(a.d||{}).forEach(([d,x]) => { const r = days[d] || (days[d] = {tt:0,ig:0,sc:0,n:0}); const k = a.p==="TikTok" ? "tt" : a.p==="Instagram" ? "ig" : "sc"; r[k] += x[0]||0; r.n += x[1]||0; }));
+      const ds = Object.keys(days).sort().reverse().slice(0,31);
+      const byAcc = (AC[u]||[]).map(a => ({p:a.p, h:a.h, off:a.off, v:Object.values(a.d||{}).reduce((s,x) => s + (x[0]||0), 0), n:Object.values(a.d||{}).reduce((s,x) => s + (x[1]||0), 0)})).sort((a,b) => b.v-a.v);
+      vues = `<h3 style="font-size:16px;margin-top:14px">📊 Toutes ses vues</h3>
+        <div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="text-align:left;padding:4px">Compte</th><th style="text-align:right;padding:4px">Vues</th><th style="text-align:right;padding:4px">Vidéos</th></tr>${byAcc.map(a => `<tr style="border-top:1px solid var(--line)"><td style="padding:4px">${ico[a.p]} @${esc(a.h)}${a.off?" (retiré)":""}</td><td style="text-align:right;padding:4px">${fmt(Math.round(a.v))}</td><td style="text-align:right;padding:4px">${a.n}</td></tr>`).join("")}</table></div>
+        <div style="overflow:auto;margin-top:10px"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="text-align:left;padding:4px">Jour</th><th style="text-align:right;padding:4px">🎵 TikTok</th><th style="text-align:right;padding:4px">📸 Instagram</th><th style="text-align:right;padding:4px">👻 Snap</th><th style="text-align:right;padding:4px">Vidéos</th></tr>${ds.length ? ds.map(d => `<tr style="border-top:1px solid var(--line)"><td style="padding:4px">${frL(d)}</td><td style="text-align:right;padding:4px">${fmt(Math.round(days[d].tt))}</td><td style="text-align:right;padding:4px">${fmt(Math.round(days[d].ig))}</td><td style="text-align:right;padding:4px">${fmt(Math.round(days[d].sc))}</td><td style="text-align:right;padding:4px">${days[d].n}</td></tr>`).join("") : `<tr><td colspan="5" class="muted" style="padding:4px">Aucune vue relevée.</td></tr>`}</table></div><p class="muted" style="font-size:12px;margin:6px 0 0">Les 31 derniers jours avec des vues, tous ses comptes.</p>`;
+    }
     fiche = `<div class="card" style="margin-top:10px"><h3>👤 ${esc(u)} ${eqBadge(eqOf(u))}</h3>
       <div class="kpis"><div class="kpi hot"><span class="l">Vues cette semaine</span><span class="v">${fmt(wv)}</span><span class="s">TikTok + Instagram</span></div><div class="kpi"><span class="l">Vues depuis le début</span><span class="v">${fmt(all)}</span><span class="s">${sn ? "chez nous depuis le "+frL(sn) : "TikTok + Instagram"}</span></div></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px">
         <label class="f">💬 Pseudo Discord<input value="${esc(u)}" readonly></label>
-        <label class="f">🪪 Nom et prénom<input value="${esc(c.nom||"")}" placeholder="pas encore renseigné" readonly></label>
+        <label class="f">🪪 Nom et prénom<input id="ctNom" value="${esc(c.nom||"")}" placeholder="Nom Prénom" autocomplete="off"></label>
         <label class="f">📞 Numéro de téléphone<input id="ctPhone" value="${esc(c.phone||"")}" placeholder="06 12 34 56 78" inputmode="tel" autocomplete="off"></label>
         <label class="f">👻 Snapchat<input id="ctSnap" value="${esc(c.snap||"")}" placeholder="pseudo Snapchat" autocomplete="off"></label>
         <label class="f">📸 Instagram<input id="ctInsta" value="${esc(c.insta||"")}" placeholder="pseudo Instagram" autocomplete="off"></label>
       </div>
-      <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" type="button" id="ctSave" ${CTBUSY?"disabled":""}>💾 Enregistrer le contact</button><button class="btn ghost" type="button" data-cpick="${esc(u)}" data-go="clip">🔎 Voir toutes ses vues</button></div>
+      <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" type="button" id="ctSave" ${CTBUSY?"disabled":""}>💾 Enregistrer le contact</button><button class="btn ghost" type="button" id="ctViews">${CTV ? "🔼 Cacher ses vues" : "🔎 Voir toutes ses vues"}</button></div>
       ${c.updated_at ? `<p class="muted" style="font-size:12px;margin:8px 0 0">Dernière modification : ${esc(c.by||"équipe")}, le ${frL(String(c.updated_at).slice(0,10))}</p>` : ""}
-      <h3 style="font-size:16px;margin-top:14px">Ses comptes de publication</h3>${accs}</div>`;
+      ${vues}
+      <h3 style="font-size:16px;margin-top:14px">Ses comptes de publication</h3>${accs}${add}</div>`;
   }
   box.innerHTML = `<div class="card"><h3>☎️ Contact</h3>
-    <p class="muted" style="font-size:13px;margin:0 0 8px">Choisis par quoi tu cherches, tape, puis clique sur la personne pour ouvrir sa fiche. Visible seulement par Daniel, Félicien, Lucas et Stan.</p>
+    <p class="muted" style="font-size:13px;margin:0 0 8px">Toute l'équipe est listée ci-dessous : clique sur une personne pour ouvrir sa fiche, ou tape pour chercher. Visible seulement par Daniel, Félicien, Lucas et Stan.</p>
     <div class="row" style="gap:8px;flex-wrap:wrap"><select id="ctF" style="flex:0 0 200px;width:200px;max-width:100%">${Object.entries(lab).map(([k,l]) => `<option value="${k}" ${k===CTF?"selected":""}>${l}</option>`).join("")}</select><input id="ctQ" class="in" placeholder="${CTF==="tel" ? "ex. 07 69…" : "Tape pour chercher"}" value="${esc(CTQ)}" autocomplete="off" style="flex:1;min-width:160px"></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><input id="ctNew" class="in" placeholder="➕ Ajouter une personne : son pseudo Discord" value="${esc(CTNEW)}" autocomplete="off" style="flex:1;min-width:160px"><button class="btn ghost" type="button" id="ctNewBtn" ${CTBUSY?"disabled":""}>Ajouter</button></div>
     ${CTMSG ? `<p style="margin:10px 0 0">${CTMSG}</p>` : ""}${list}</div>${fiche}`;
 }
-document.addEventListener("input", e => { const id = e.target.id; if (id!=="eqQ" && id!=="ctQ") return; if (id==="eqQ") EQQ = e.target.value; else CTQ = e.target.value; const pos = e.target.selectionStart; const y = window.scrollY; renderMe(); window.scrollTo(0, y); const i = $(id); if (i) { i.focus(); try { i.setSelectionRange(pos,pos); } catch(_){} } });
+document.addEventListener("input", e => { const id = e.target.id; if (id==="ctNew") { CTNEW = e.target.value; return; } if (id!=="eqQ" && id!=="ctQ") return; if (id==="eqQ") EQQ = e.target.value; else CTQ = e.target.value; const pos = e.target.selectionStart; const y = window.scrollY; renderMe(); window.scrollTo(0, y); const i = $(id); if (i) { i.focus(); try { i.setSelectionRange(pos,pos); } catch(_){} } });
 document.addEventListener("change", e => { if (e.target.id==="ctF") { CTF = e.target.value; renderMe(); const i = $("ctQ"); if (i) i.focus(); } });
 document.addEventListener("click", async e => {
   const c = s => e.target.closest && e.target.closest(s);
   const sel = c("[data-eqsel]"); if (sel) { EQSEL = sel.dataset.eqsel; EQQ = ""; EQCONF = ""; EQMSG = ""; renderMe(); return; }
-  const op = c("[data-ctopen]"); if (op) { CTSEL = op.dataset.ctopen; CTMSG = ""; if (TAB!=="ct") { TAB = "ct"; CTF = "discord"; CTQ = CTSEL; window.scrollTo({top:0}); } renderMe(); return; }
+  const op = c("[data-ctopen]"); if (op) { CTSEL = op.dataset.ctopen; CTMSG = ""; CTV = false; CTDEL = null; if (TAB!=="ct") { TAB = "ct"; CTF = "discord"; CTQ = CTSEL; window.scrollTo({top:0}); } renderMe(); return; }
   const ad = c("[data-eqadd]"); if (ad && !EQBUSY) { const u = ad.dataset.eqadd, t = myTeam(); if (!t) return; EQBUSY = true; EQMSG = "⏳ Enregistrement…"; renderMe();
     try { await sbMg("eq_add", {pseudo:u, team:t, by:(UNL.p && UNL.p.u) || "équipe"}); await eqLoad(); EQMSG = `✅ <b>${esc(u)}</b> est maintenant dans l'équipe ${EQ_T[t][1].toLowerCase()}.`; EQQ = ""; }
     catch(err){ await eqLoad(); EQMSG = "❌ Pas ajouté"+(err && err.msg ? " : "+esc(err.msg) : "")+"."+mgOff(); }
@@ -1299,7 +1321,23 @@ document.addEventListener("click", async e => {
     try { await sbMg("eq_del", {pseudo:u, team:t}); await eqLoad(); EQMSG = `↩️ ${esc(u)} retiré de l'équipe.`; } catch(_){ EQMSG = "❌ Pas retiré : reclique."+mgOff(); }
     EQBUSY = false; renderMe(); return; }
   if (e.target.id==="eqHookCopy") { const t = ($("eqHookTxt")||{}).textContent || ""; const b = e.target; try { await navigator.clipboard.writeText(t); b.textContent = "✅ Message copié !"; } catch(_){ const r = document.createRange(); r.selectNodeContents($("eqHookTxt")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try { document.execCommand("copy"); b.textContent = "✅ Message copié !"; } catch(__){} } return; }
-  if (e.target.id==="ctSave" && !CTBUSY && CTSEL) { const p = {pseudo:CTSEL, phone:($("ctPhone")||{}).value||"", snap:(($("ctSnap")||{}).value||"").replace(/^@/,""), insta:(($("ctInsta")||{}).value||"").replace(/^@/,""), by:(UNL.p && UNL.p.u) || "équipe"}; CTBUSY = true; CTMSG = "⏳ Enregistrement…"; renderMe();
+  if (e.target.id==="ctViews") { CTV = !CTV; renderMe(); return; }
+  const cd = c("[data-ctdel]"); if (cd) { CTDEL = {k:cd.dataset.ctdel, step:1}; renderMe(); return; }
+  if (c("[data-ctdelno]")) { CTDEL = null; renderMe(); return; }
+  const cy = c("[data-ctdelyes]"); if (cy && CTDEL && !CTBUSY) { if (CTDEL.step===1) { CTDEL.step = 2; renderMe(); return; }
+    const [p, h] = CTDEL.k.split("|"); CTDEL = null; CTBUSY = true; CTMSG = "⏳ Enregistrement…"; renderMe();
+    try { await sbMg("ar_add", {pseudo:CTSEL, platform:p, handle:h, action:"del", by:(UNL.p && UNL.p.u) || "équipe"}); await arLoad(); CTMSG = `🗑️ Suppression de @${esc(h)} enregistrée : elle sera appliquée à son dashboard à la prochaine mise à jour.`; } catch(err){ CTMSG = "❌ Pas enregistré"+(err && err.msg ? " : "+esc(err.msg) : "")+"."+mgOff(); }
+    CTBUSY = false; renderMe(); return; }
+  const ac = c("[data-arcancel]"); if (ac && !CTBUSY) { CTBUSY = true; renderMe(); try { await sbMg("ar_cancel", {id:+ac.dataset.arcancel}); await arLoad(); CTMSG = "↩️ Ajout annulé."; } catch(_){ CTMSG = "❌ Pas annulé."+mgOff(); } CTBUSY = false; renderMe(); return; }
+  if (e.target.id==="ctAccAdd" && !CTBUSY && CTSEL) { const p = ($("ctAccP")||{}).value || "TikTok"; const h = (($("ctAccH")||{}).value||"").trim().replace(/^@/,"").replace(/.*(tiktok\.com\/@|instagram\.com\/|snapchat\.com\/add\/)/i,"").replace(/[/?].*$/,"");
+    if (!h) { CTMSG = "❌ Entre le @ du compte."; renderMe(); return; }
+    CTBUSY = true; CTMSG = "⏳ Enregistrement…"; renderMe();
+    try { await sbMg("ar_add", {pseudo:CTSEL, platform:p, handle:h, action:"add", by:(UNL.p && UNL.p.u) || "équipe"}); await arLoad(); CTMSG = `✅ ${esc(p)} @${esc(h.toLowerCase())} ajouté à <b>${esc(CTSEL)}</b> : ses vues seront relevées à la prochaine mise à jour.`; } catch(err){ CTMSG = "❌ Pas enregistré"+(err && err.msg ? " : "+esc(err.msg) : "")+"."+mgOff(); }
+    CTBUSY = false; renderMe(); return; }
+  if (e.target.id==="ctNewBtn" && !CTBUSY) { const n = (($("ctNew")||{}).value||"").trim(); if (!n) return; CTBUSY = true; CTMSG = "⏳ Enregistrement…"; renderMe();
+    try { await sbMg("ct_set", {pseudo:n, by:(UNL.p && UNL.p.u) || "équipe"}); await ctLoad(); CTSEL = n; CTNEW = ""; CTQ = ""; CTMSG = `✅ <b>${esc(n)}</b> ajouté : complète sa fiche ci-dessous.`; } catch(err){ CTMSG = "❌ Pas ajouté"+(err && err.msg ? " : "+esc(err.msg) : "")+"."+mgOff(); }
+    CTBUSY = false; renderMe(); return; }
+  if (e.target.id==="ctSave" && !CTBUSY && CTSEL) { const p = {pseudo:CTSEL, nom:($("ctNom")||{}).value||"", phone:($("ctPhone")||{}).value||"", snap:(($("ctSnap")||{}).value||"").replace(/^@/,""), insta:(($("ctInsta")||{}).value||"").replace(/^@/,""), by:(UNL.p && UNL.p.u) || "équipe"}; CTBUSY = true; CTMSG = "⏳ Enregistrement…"; renderMe();
     try { await sbMg("ct_set", p); await ctLoad(); CTMSG = `✅ Contact de <b>${esc(CTSEL)}</b> enregistré.`; } catch(err){ CTMSG = "❌ Pas enregistré"+(err && err.msg ? " : "+esc(err.msg) : "")+"."+mgOff(); }
     CTBUSY = false; renderMe(); return; }
 });
