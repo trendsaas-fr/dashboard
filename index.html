@@ -2032,6 +2032,8 @@ const LV_ADMIN = ["daniel","felicien","likzi","lucas"];  // Daniel 30/11 17h38 :
 const LV_NODRAW = LV_ADMIN;  // Daniel 15/11 21h26 : Dylord ne doit jamais être sur la roue (ni ajouté par capture / liste collée)
 const lvToday = () => new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Paris"});
 const LVT = () => (UNL && (UNL.team || UNL.lvt)) || null;  // Daniel 13/11 : Dylord voit seulement « Live quotidien » (UNL.lvt)
+const LV_AK = {"zinez":["zinez0555"],"yass":["yass050290"],"doun":["doun09187"],"mattin":["anonyme6505"],"gabzzz":["gabzzz5804"],"mb":["mk1826"],"nz0":["enz0"],"anass":["anasstsx"],"simecom":["simeonecom"],"cayzen":["kyoboys"],"sds":["simonlechabon"],"jsppp17":["jsppp1746283"],"samuel":["blakdrones98286"],"gauth7yr":["gauth7yr34381"],"nolsko":["alphanolan3530596"],"david":["dvxdln"],"james":["james027273"],"d3mtr":["dimitri067346684"],"holox":["stormfire1141"],"rubs":["8mort6blesse"],"matthias":["matthiaszbs"],"ninos2006":["ninos200633943"],"suprematie":["viesansretour","suprematie22"],"joss":["joss8895"],"cl7m6":["clem7002"],"lexi":["alehya"],"sancho":["zoladinhoo"],"sunrise":["sunrisezxc"],"elodie":["elodie01784"],"sno":["sissi039267"],"bastos":["bastos04449"],"slowzym3k":["slowzyy56968"],"lnnys":["f5ve01","usereeman"],"l3nny":["beroz"],"emerix5723":["emerix5"],"tomd":["tourouq"],"andrea":["andrea09159"],"arnaud":["arnaud07043"],"mrvangy":["matthieu6712"],"lucien":["lucien14"],"romain":["romainrss1"],"rominho":["sarlyz"],"alissia":["alissiaxu"],"shadow":["shadowx7777"],"nathanjsl":["gatoxxx"],"kevin":["kekelhl"],"martin":["kawaiee"],"ethann":["ethann0169"],"louissssss":["tiouis60"]};  // Daniel 30/11 21h54 : on retrouve aussi un membre aux roues par son nom affiché sur le Discord ou son nom d'utilisateur Discord
+function lvK(u){ const f = fold(u); return [f, ...(LV_AK[f]||[])]; }
 function lvPseudos(){ const T = LVT() || {}; const s = new Set([...Object.keys(T.pd||{}), ...Object.keys(T.acc||{}), ...(T.allu||[])]); return [...s].filter(u => u && u!=="?").sort((a,b) => a.localeCompare(b,"fr",{sensitivity:"base"})); }
 
 let LVOCR = null;
@@ -2089,7 +2091,7 @@ function renderLive(box){
   if (!LVCUR) lvPick(lvToday());
   const C = LVCUR, drawn = (C.winners||[]).length>0, ALL = lvPseudos();
   const q = fold(LVQ.trim());
-  const sugg = q ? ALL.filter(u => !C.present.some(x => fold(x)===fold(u)) && fold(u).startsWith(q)).concat(ALL.filter(u => !C.present.some(x => fold(x)===fold(u)) && !fold(u).startsWith(q) && fold(u).includes(q))).slice(0,12) : [];
+  const sugg = q ? ALL.filter(u => !C.present.some(x => fold(x)===fold(u)) && lvK(u).some(k => k.startsWith(q))).concat(ALL.filter(u => !C.present.some(x => fold(x)===fold(u)) && !lvK(u).some(k => k.startsWith(q)) && lvK(u).some(k => k.includes(q)))).slice(0,12) : [];
   const el = drawn ? [] : lvEligible();
   if (LVPEND && (drawn || LVPEND.some(u => !el.includes(u)))) { LVPEND = null; LVSPIN = ""; }
   if (!LVPEND) LVROT = 0;
@@ -2177,7 +2179,7 @@ function renderRoue(box){
   const known = !!dwPostedAll()[C.day];
   const dl = d => new Date(d+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
   const q = fold(DWQ.trim());
-  const sugg = q ? lvPseudos().filter(u => !pool.includes(u) && fold(u).includes(q)).sort((a,b) => (fold(b).startsWith(q)?1:0) - (fold(a).startsWith(q)?1:0)).slice(0,10) : [];
+  const sugg = q ? lvPseudos().filter(u => !pool.includes(u) && lvK(u).some(k => k.includes(q))).sort((a,b) => (fold(b).startsWith(q)?1:0) - (fold(a).startsWith(q)?1:0)).slice(0,10) : [];
   const inp = `font:500 15px var(--body);color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 12px`;
   const hist = (DWL||[]).filter(l => l.validated).map(l => `<div class="prow"><div class="ptop"><span class="pname"><b>${esc(dl(l.day))}</b></span><span>🏆 ${(l.winners||[]).map(esc).join(" · ")}</span></div><p class="muted" style="font-size:13px;margin:4px 0 0">+${eur(DW_EUR)} chacun · ${(l.pool||[]).length} clippeur(s) sur la roue${l.by ? " · validé par "+esc(l.by) : ""}</p></div>`).join("");
   const body = row ? `<div class="card" style="margin-top:8px;padding:16px;text-align:center"><div style="font-size:40px">🏆</div><b style="font-size:22px">${(row.winners||[]).map(esc).join(" · ")}</b><p style="font-size:14px;margin:8px 0 0">Tirage du <b>${esc(dl(row.day))}</b> validé : <b>+${eur(DW_EUR)} chacun</b>, déjà ajoutés sur leur dashboard (ligne « roue du jour » sur le ticket). Claude leur envoie le message Discord.</p><p class="muted" style="font-size:13px;margin:6px 0 0">${(row.pool||[]).length} clippeur(s) étaient sur la roue. Une erreur ? Dis-le à Claude, il corrige.</p></div>` : `
@@ -2220,7 +2222,7 @@ document.addEventListener("click", async e => {
   const C = DWC;
   if (t.dataset.dwn) { if (DWBUSY || dwRow(C.day) || C.win.length) return; C.n = Math.max(1, Math.min(10, +t.dataset.dwn)); dwDraftSave(); dwR(); return; }  // Daniel 18/11 21h40 : comme le live
   if (t.id==="dwPasteGo") { const ta = $("dwPaste"); const P = lvPseudos(); const inl = dwLists().all.map(fold); let n = 0;
-    (ta ? ta.value : "").split(/[\n,;]+/).map(x => x.trim().replace(/^@/,"")).filter(Boolean).forEach(x => { const m = P.find(u => fold(u)===fold(x)) || x; if (!inl.includes(fold(m)) && !C.add.includes(m)) { C.add.push(m); n++; } C.del = C.del.filter(y => y!==m); });
+    (ta ? ta.value : "").split(/[\n,;]+/).map(x => x.trim().replace(/^@/,"")).filter(Boolean).forEach(x => { const m = P.find(u => lvK(u).includes(fold(x))) || x; if (!inl.includes(fold(m)) && !C.add.includes(m)) { C.add.push(m); n++; } C.del = C.del.filter(y => y!==m); });
     DWMSG = n ? "✅ "+n+" pseudo(s) ajouté(s) à la roue." : "Aucun nouveau pseudo à ajouter."; dwDraftSave(); dwR(); return; }
   if (t.id==="dwMore" || t.id==="dwLess") { if (DWBUSY || dwRow(C.day)) return; const n = (C.n||DW_N) + (t.id==="dwMore" ? 1 : -1); C.n = Math.max(1, C.win.length, Math.min(10, n)); dwDraftSave(); dwR(); return; }  // Daniel 18/11 21h31 : ajouter des tirages
   if (t.dataset.dwadd) { if (!C.add.includes(t.dataset.dwadd)) C.add.push(t.dataset.dwadd); C.del = C.del.filter(x => x!==t.dataset.dwadd); DWQ = ""; dwDraftSave(); dwR(); return; }
@@ -2288,7 +2290,7 @@ document.addEventListener("click", async e => {
   if (t.dataset.lvopen) { const l = (LVL||[]).find(x => String(x.id)===t.dataset.lvopen); if (l) lvPick(l.live_date); renderMe(); return; }
   if (t.id==="lvNew") { LVCUR = {id:null, date:lvToday(), present:[], validated:false, winners:[]}; LVMSG = ""; LVSPIN = ""; renderMe(); return; }
   if (t.id==="lvRef") { LVMSG = ""; await lvLoad(true); return; }
-  if (t.id==="lvPasteGo") { const ALL = lvPseudos(); const miss = []; ($("lvPaste").value||"").split(/[\n,;]+/).map(s => s.trim().replace(/^[\s\-–—•*·>]+/,"").replace(/^@/,"").trim()).filter(Boolean).forEach(s => { let u = ALL.find(x => fold(x)===fold(s)); if (!u) { try { const m = lvMatch(s); if (Array.isArray(m) && m.length===1) u = m[0]; } catch(_){} } if (u && LV_ADMIN.includes(fold(u))) return; if (!u) { miss.push(s); return; } if (!C.present.some(x => fold(x)===fold(u))) C.present.push(u); }); C.validated = false; LVMSG = miss.length ? "⚠️ Pseudos inconnus, à ajouter à la main : "+miss.join(", ") : "✅ Liste ajoutée."; lvR(); return; }
+  if (t.id==="lvPasteGo") { const ALL = lvPseudos(); const miss = []; ($("lvPaste").value||"").split(/[\n,;]+/).map(s => s.trim().replace(/^[\s\-–—•*·>]+/,"").replace(/^@/,"").trim()).filter(Boolean).forEach(s => { let u = ALL.find(x => lvK(x).includes(fold(s))); if (!u) { try { const m = lvMatch(s); if (Array.isArray(m) && m.length===1) u = m[0]; } catch(_){} } if (u && LV_ADMIN.includes(fold(u))) return; if (!u) { miss.push(s); return; } if (!C.present.some(x => fold(x)===fold(u))) C.present.push(u); }); C.validated = false; LVMSG = miss.length ? "⚠️ Pseudos inconnus, à ajouter à la main : "+miss.join(", ") : "✅ Liste ajoutée."; lvR(); return; }
   if (t.id==="lvClear") { if ((C.winners||[]).length) return; C.present = []; C.validated = false; LVPEND = null; LVSPIN = ""; LVMSG = "🗑️ Liste vidée."; lvDraftSave(true); lvR(); return; }
   if (t.id==="lvSave") { await lvSave(false); return; }
   if (t.id==="lvVal") { await lvSave(true); return; }
