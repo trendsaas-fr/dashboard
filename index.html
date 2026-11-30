@@ -670,7 +670,7 @@ function renderMe(){
   renderTop();
   const box = $("me"); if (!ME) { box.hidden = true; $("logout").hidden = true; return; }
   box.classList.remove("cols");
-  if (UNL && ((UNL.team && ["dash","rev","clip","hist","supa","live","reg","roue","par","eq","ct"].includes(TAB)) || (UNL.lvt && TAB==="live"))) { $("topCard").hidden = true; $("topAllCard").hidden = true; $("top5").hidden = true; $("rulesCard").hidden = true; $("lbCard").hidden = true; box.hidden = false; $("pick").hidden = true; $("how").hidden = true; renderTeam(); bindChange(); return; }
+  if (UNL && ((UNL.team && ["dash","rev","clip","hist","supa","live","reg","bon","roue","par","eq","ct"].includes(TAB)) || (UNL.lvt && TAB==="live"))) { $("topCard").hidden = true; $("topAllCard").hidden = true; $("top5").hidden = true; $("rulesCard").hidden = true; $("lbCard").hidden = true; box.hidden = false; $("pick").hidden = true; $("how").hidden = true; renderTeam(); bindChange(); return; }
   if (UNL && (TAB==="top" || TAB==="lb")) { box.hidden = true; $("pick").hidden = true; $("how").hidden = true; bindChange(); return; }
   if (UNL && UNL.admin && UNL.p && !UNL.p.accounts.length && (TAB==="me" || TAB==="pay")) {
     box.hidden = false; $("pick").hidden = true; $("how").hidden = true;
@@ -860,7 +860,7 @@ function tabList(){
   try { if (UNL && UNL.team) rvLoad(); } catch(_){}
   const nRv = (RVD && UNL && UNL.team) ? (UNL.team.rv||[]).filter(v => rvSt(v)==="todo").length : 0;
   const team = [["dash","📈 Tableau de bord"],["rev",`🎬 Review vidéo${nRv ? ` (${nRv})` : ""}`],["clip","🔎 Chercher clippeur ou compte"],["hist",`🧾 Historique paiements${nTodo ? ` <span class="nbadge">${nTodo}</span>` : ""}`],["supa",`🛟 Demandes support${nSup ? ` <span class="nbadge">${nSup}</span>` : ""}`]];
-  if (isDaniel()) team.push(["reg","📅 Régularité / Live"]); team.push(["live","🎥 Live quotidien"]); team.push(["roue","🎡 Roue du jour"]); if (canPar()) team.push(["par","🤝 Parrainage"]); if (canEq()) { team.push(["eq","🎨 Répartition des équipes"]); team.push(["ct","☎️ Contact"]); }  // Daniel 15/11 22h16 : « Régularité » visible seulement par Daniel
+  if (isDaniel()) team.push(["reg","📅 Régularité / Live"]); if (isBonV()) team.push(["bon","💰 Lundi-mardi + bonus"]); team.push(["live","🎥 Live quotidien"]); team.push(["roue","🎡 Roue du jour"]); if (canPar()) team.push(["par","🤝 Parrainage"]); if (canEq()) { team.push(["eq","🎨 Répartition des équipes"]); team.push(["ct","☎️ Contact"]); }  // Daniel 15/11 22h16 : « Régularité » visible seulement par Daniel
   if (UNL && UNL.lvt && !UNL.team) return [...base, ["live","🎥 Live quotidien"]];
   if (UNL && (UNL.team || UNL.admin)) return [...base.filter(x => x[0]!=="sup"), ...team];  // Daniel 12/11 : l'équipe n'utilise pas « Support », seulement « Demandes support »
   return base;
@@ -871,7 +871,7 @@ function setTabs(){
   let h = L.map(([k,l]) => `<button type="button" data-tab="${k}" aria-pressed="${k===TAB}">${l}</button>`).join("");
   if (UNL && (UNL.team || UNL.admin)) {  // Daniel 12/11 : trop de cases -> 4 groupes pour l'équipe, avec les sous-onglets du groupe ouvert en dessous
     const lab = Object.fromEntries(L); lab.lb = "🏆 Classement & règles"; lab.me = "📊 Mon espace"; lab.clip = "🔎 Chercher un clippeur";
-    const G = [["📊 Moi",["me","pay"]],["🏆 Équipe",["lb","dash"]],["🛠 Gestion",["rev","hist","supa","clip","reg"]],["🎥 Live",["live","roue"]],["🤝 Parrainage",["par"]],["🎨 Répartition des équipes",["eq"]],["☎️ Contact",["ct"]]].map(([n,ks]) => [n, ks.filter(k => lab[k])]).filter(g => g[1].length);
+    const G = [["📊 Moi",["me","pay"]],["🏆 Équipe",["lb","dash"]],["🛠 Gestion",["rev","hist","supa","clip","reg","bon"]],["🎥 Live",["live","roue"]],["🤝 Parrainage",["par"]],["🎨 Répartition des équipes",["eq"]],["☎️ Contact",["ct"]]].map(([n,ks]) => [n, ks.filter(k => lab[k])]).filter(g => g[1].length);
     const cur = G.find(g => g[1].includes(TAB)) || G[0]; GLAST[cur[0]] = TAB;
     const cnt = ks => ks.reduce((s,k) => { const m = /nbadge">(\d+)<|\((\d+)\)/.exec(lab[k]||""); return s + (m ? +(m[1]||m[2]) : 0); }, 0);
     h = G.map(([n,ks]) => { const to = ks.includes(GLAST[n]) ? GLAST[n] : ks[0]; const c = n===cur[0] ? 0 : cnt(ks); return `<button type="button" data-tab="${to}" aria-pressed="${n===cur[0]}">${n}${c ? ` <span class="nbadge">${c}</span>` : ""}</button>`; }).join("")
@@ -1092,6 +1092,7 @@ function renderTeam(){
   else if (TAB==="live") renderLive(box);
   else if (TAB==="roue") renderRoue(box);
   else if (TAB==="reg") renderReg(box);
+  else if (TAB==="bon") renderBon(box);
   else if (TAB==="par") renderPar(box);
   else if (TAB==="eq") renderEq(box);
   else if (TAB==="ct") renderCt(box);
@@ -1305,6 +1306,55 @@ document.addEventListener("click", async e => {
 const isDaniel = () => !!(UNL && UNL.p && fold(UNL.p.u||"")==="daniel");
 let RGLV = [], RGQ = "", RGW = 0, RGL = [], RG_TRY = false, RGMSG = "", RGBUSY = false;
 async function rgLoad(){ try { RGL = await sbTeam("reg_list"); RGLV = (await sbTeam("live_list")).filter(l => l.validated && l.id!==1); RGMSG = ""; } catch(_){ RGMSG = "❌ Impossible de lire les jours accordés."+(ON_GH ? "" : " (Ouvre la version GitHub : ici les connexions sont bloquées.)"); } if (TAB==="reg" || TAB==="par") renderMe(); }
+// Daniel 30/11 15h48 (demande de Likzi) : rubrique « Lundi-mardi + bonus » visible seulement par Daniel et Likzi :
+// pour chaque clippeur, les vues du lundi et du mardi (le reste de la semaine est payé sur l'autre logiciel) + tous les bonus de la semaine.
+const isBonV = () => !!(UNL && UNL.p && ["daniel","likzi"].includes(fold(UNL.p.u||"")));
+let BONW = null;
+function renderBon(box){
+  if (!isBonV()) { box.innerHTML = `<div class="card"><p class="muted">Réservé à Daniel et Likzi.</p></div>`; return; }
+  const A = UNL.admin || {}, T = UNL.team || {}, PDa = T.pd || {}, PDPa = T.pdp || {};
+  const W = (A.weeks || []).slice().sort((a,b) => a.monday < b.monday ? 1 : -1);
+  if (!W.length) { box.innerHTML = `<div class="card"><p class="muted">Pas encore de semaine disponible.</p></div>`; return; }
+  if (!BONW || !W.some(w => w.monday===BONW)) BONW = (W.find(w => w.complete) || W[0]).monday;
+  const wk = W.find(w => w.monday===BONW);
+  const add = (d,n) => { const x = new Date(d+"T12:00:00Z"); x.setUTCDate(x.getUTCDate()+n); return x.toISOString().slice(0,10); };
+  const lun = BONW, mar = add(BONW,1), days7 = [0,1,2,3,4,5,6].map(i => add(BONW,i));
+  const RT = {TikTok:1, Instagram:1, Snapchat:0.1};
+  const gainDay = (u,d) => { const m = (PDPa[u]||{})[d]; if (m) return Object.entries(m).reduce((s,[pl,v]) => s + (+v[0]||0)/1000*(RT[pl]==null?1:RT[pl]), 0); const z = (PDa[u]||{})[d]; return z ? (+z[0]||0)/1000 : 0; };
+  const LVX = new Set((T.lvx||[]).map(x => x[0]+"|"+x[1]));
+  const P = {}; (wk.people||[]).forEach(p => P[p.u] = p);
+  const names = new Set([...Object.keys(P), ...Object.keys(PDa).filter(u => days7.some(d => (PDa[u]||{})[d]))]);
+  const e2 = v => (Math.round(v*100)/100);
+  const rows = [];
+  names.forEach(u => {
+    const z = d => (PDa[u]||{})[d] || [];
+    const vl = +z(lun)[0]||0, vm = +z(mar)[0]||0;
+    const gv = e2(gainDay(u,lun) + gainDay(u,mar));
+    let x2 = 0, pres = 0, roue = 0, top3 = 0, man = 0; const manT = [];
+    days7.forEach(d => { const q = z(d); { const g = gainDay(u,d), pg = +q[1]||0; if (LVX.size ? LVX.has(u+"|"+d) : (g > 0.05 && pg > g*1.6)) x2 += (LVX.size ? g : Math.max(0, pg - g)); } pres += +q[3]||0; roue += +q[4]||0; top3 += +q[2]||0; if (+q[5]) { man += +q[5]; if (q[6]) manT.push(q[6]); } });
+    const p = P[u] || {};
+    const pod = +p.top||0, reg = +p.reg||0, vir = +p.vir||0, gr = +p.gr||0;
+    const bon = e2(x2+pres+roue+top3+man+pod+reg+vir+gr);
+    if (!vl && !vm && !bon) return;
+    rows.push({u, vl, vm, gv, x2:e2(x2), pres:e2(pres), roue:e2(roue), top3:e2(top3), man:e2(man), manT, pod, reg, vir, gr:e2(gr), bon, tot:e2(gv+bon)});
+  });
+  rows.sort((a,b) => b.tot - a.tot || a.u.localeCompare(b.u));
+  const S = k => e2(rows.reduce((s,r) => s + (+r[k]||0), 0));
+  const eu = v => v ? (Math.round(v*100)/100).toFixed(2).replace(".",",")+" €" : "";
+  const nb = v => v ? fmt(v) : "";
+  const dfr = d => d.slice(8,10)+"/"+d.slice(5,7);
+  const cols = [["Clippeur","u"],["Vues lundi","vl",nb],["Vues mardi","vm",nb],["€ vues lun+mar","gv",eu],["Live x2","x2",eu],["Présence live","pres",eu],["Roue du jour","roue",eu],["Top 3 du jour","top3",eu],["Podium semaine","pod",eu],["Régularité","reg",eu],["Vidéo virale","vir",eu],["Grade","gr",eu],["Bonus à la main","man",eu],["Total bonus","bon",eu],["Total à payer","tot",eu]];
+  const th = cols.map(c => `<th style="padding:6px 8px;text-align:${c[0]==="Clippeur"?"left":"right"};white-space:nowrap;border-bottom:1px solid var(--line)">${c[0]}</th>`).join("");
+  const tr = rows.map(r => `<tr>${cols.map(c => `<td style="padding:5px 8px;text-align:${c[1]==="u"?"left":"right"};white-space:nowrap;border-bottom:1px solid var(--line)${c[1]==="tot"?";font-weight:700":""}"${c[1]==="man"&&r.manT.length?` title="${r.manT.join(" · ").replace(/"/g,"&quot;")}"`:""}>${c[1]==="u"?esc(r.u):c[2](r[c[1]])}</td>`).join("")}</tr>`).join("");
+  const tf = `<tr>${cols.map(c => `<td style="padding:6px 8px;text-align:${c[1]==="u"?"left":"right"};font-weight:700;white-space:nowrap">${c[1]==="u"?"TOTAL ("+rows.length+")":c[2](S(c[1]))}</td>`).join("")}</tr>`;
+  const sel = `<select id="bonW" style="padding:6px 10px;border-radius:8px">${W.map(w => `<option value="${w.monday}"${w.monday===BONW?" selected":""}>Semaine du ${dfr(w.monday)} au ${dfr(add(w.monday,6))}${w.complete?"":" (en cours)"}</option>`).join("")}</select>`;
+  box.innerHTML = `<div class="card"><h3 style="margin:0 0 6px">💰 Lundi-mardi + bonus</h3>
+    <p class="muted" style="margin:0 0 10px">Vues du lundi ${dfr(lun)} et du mardi ${dfr(mar)} (le reste de la semaine est payé sur l'autre logiciel) + tous les bonus de la semaine. Visible seulement par Daniel et Likzi.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">${sel}<button type="button" id="bonCp">📋 Copier le tableau</button><span id="bonMsg" class="muted"></span></div>
+    <div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13px;width:100%"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody><tfoot>${tf}</tfoot></table></div></div>`;
+  $("bonW").onchange = ev => { BONW = ev.target.value; renderBon(box); };
+  $("bonCp").onclick = () => { const txt = [cols.map(c => c[0]).join("\t"), ...rows.map(r => cols.map(c => c[1]==="u" ? r.u : String(r[c[1]]||0).replace(".",",")).join("\t"))].join("\n"); try { navigator.clipboard.writeText(txt).then(() => { $("bonMsg").textContent = "Copié ✔"; }, () => { $("bonMsg").textContent = "Copie impossible"; }); } catch(_) { $("bonMsg").textContent = "Copie impossible"; } };
+}
 function renderReg(box){
   if (!isDaniel()) { box.innerHTML = `<div class="card"><p class="muted">Réservé à Daniel.</p></div>`; return; }
   if (!RG_TRY) { RG_TRY = true; rgLoad(); }
