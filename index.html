@@ -1224,7 +1224,7 @@ function renderEq(box){
   const add = own ? `<div style="margin-top:12px"><b>➕ Ajouter un clippeur à mon équipe</b>
       <input id="eqQ" class="in" placeholder="Tape son pseudo Discord" value="${esc(EQQ)}" autocomplete="off" style="width:100%;margin-top:6px">
       ${q && !hits.length ? `<p class="muted" style="font-size:13px;margin:6px 0 0">Aucun pseudo trouvé : la personne n'a pas encore d'espace sur le dashboard.</p>` : ""}
-      ${hits.length ? `<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${hits.map(n => { const cur = eqOf(n); return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:10px"><b style="flex:1;min-width:120px">${esc(n)}</b>${eqBadge(cur)}${cur ? "" : `<button class="btn" type="button" data-eqadd="${esc(n)}" style="padding:6px 12px;font-size:13px" ${EQBUSY?"disabled":""}>➕ Ajouter</button>`}</div>`; }).join("")}</div>` : ""}</div>`
+      ${hits.length ? `<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${hits.map(n => { const cur = eqOf(n); return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:10px"><b style="flex:1;min-width:120px">${esc(n)}${ctOf(n).nom ? ` <span class="muted" style="font-weight:400;font-size:13px">· ${esc(ctOf(n).nom)}</span>` : ""}</b>${eqBadge(cur)}${cur ? "" : `<button class="btn" type="button" data-eqadd="${esc(n)}" style="padding:6px 12px;font-size:13px" ${EQBUSY?"disabled":""}>➕ Ajouter</button>`}</div>`; }).join("")}</div>` : ""}</div>`
     : `<p class="muted" style="font-size:13px;margin:10px 0 0">Tu vois cette équipe, mais seul ${EQ_T[t][2]} peut y ajouter ou retirer des membres.</p>`;
   const V = eqVids(t); const vrow = (v,i) => `<tr><td>${i+1}</td><td><b>${esc(v[0])}</b> <span class="muted" style="font-size:12px">${v[2]==="T" ? "🎵" : "📸"} @${esc(v[1])} · ${dShort(v[4])}</span></td><td class="n"><b>${fmt(v[5])}</b></td><td><a href="${esc(eqUrl(v))}" target="_blank" rel="noopener">Ouvrir ↗</a></td></tr>`;
   const topTbl = L => L.length ? `<div class="tbl"><table class="acct"><thead><tr><th>#</th><th>Vidéo</th><th class="n">Vues</th><th></th></tr></thead><tbody>${L.map(vrow).join("")}</tbody></table></div>` : `<p class="muted">Pas encore de vidéo.</p>`;
@@ -1252,15 +1252,15 @@ function renderCt(box){
   const q = CTQ.trim(); const qf = fold(q.replace(/^@/,"")), qd = ctDig(q);
   let hits = [];
   if (q) hits = names.filter(n => { const c = ctOf(n);
-    if (CTF==="discord") return fold(n).includes(qf);
+    if (CTF==="discord") return fold(n).includes(qf) || fold(c.nom||"").includes(qf);
     if (CTF==="tel") return qd.length>0 && (ctDig(c.phone).includes(qd) || ctDig(c.phone).includes(qd.replace(/^0/,"")));
     if (CTF==="snap") return qf && (fold(c.snap).includes(qf) || hs(n,"Snapchat").some(h => fold(h).includes(qf)));
     return qf && (fold(c.insta).includes(qf) || hs(n,"Instagram").some(h => fold(h).includes(qf)));
   }).slice(0,15);
   const u = names.find(n => n===CTSEL) || null;
-  const lab = {discord:"Pseudo Discord", tel:"Numéro de téléphone", snap:"Snapchat", insta:"Instagram"};
+  const lab = {discord:"Pseudo Discord ou nom", tel:"Numéro de téléphone", snap:"Snapchat", insta:"Instagram"};
   const sub = n => { const c = ctOf(n); return CTF==="tel" ? (c.phone||"") : CTF==="snap" ? (c.snap || hs(n,"Snapchat").map(h => "@"+h).join(", ")) : CTF==="insta" ? (c.insta || hs(n,"Instagram").map(h => "@"+h).join(", ")) : ""; };
-  const list = hits.length ? `<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${hits.map(n => `<button type="button" data-ctopen="${esc(n)}" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-align:left;cursor:pointer;padding:8px 10px;border:1px solid ${n===u ? "var(--accent,#7c5cff)" : "var(--line)"};border-radius:10px;background:transparent;color:var(--ink);font:inherit"><b style="flex:1;min-width:120px">${esc(n)}</b>${sub(n) ? `<span class="muted" style="font-size:13px">${esc(sub(n))}</span>` : ""}${eqBadge(eqOf(n))}</button>`).join("")}</div>` : (q ? `<p class="muted" style="font-size:13px;margin:8px 0 0">Aucun clippeur trouvé avec ce ${lab[CTF].toLowerCase()}.</p>` : "");
+  const list = hits.length ? `<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${hits.map(n => `<button type="button" data-ctopen="${esc(n)}" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-align:left;cursor:pointer;padding:8px 10px;border:1px solid ${n===u ? "var(--accent,#7c5cff)" : "var(--line)"};border-radius:10px;background:transparent;color:var(--ink);font:inherit"><b style="flex:1;min-width:120px">${esc(n)}${ctOf(n).nom ? ` <span class="muted" style="font-weight:400;font-size:13px">· ${esc(ctOf(n).nom)}</span>` : ""}</b>${sub(n) ? `<span class="muted" style="font-size:13px">${esc(sub(n))}</span>` : ""}${eqBadge(eqOf(n))}</button>`).join("")}</div>` : (q ? `<p class="muted" style="font-size:13px;margin:8px 0 0">Aucun clippeur trouvé avec ce ${lab[CTF].toLowerCase()}.</p>` : "");
   let fiche = "";
   if (u) {
     const c = ctOf(u); const ico = {TikTok:"🎵",Instagram:"📸",Snapchat:"👻"}; const url = a => a.p==="TikTok" ? `https://www.tiktok.com/@${a.h}` : a.p==="Instagram" ? `https://www.instagram.com/${a.h}/` : `https://www.snapchat.com/add/${a.h}`;
@@ -1271,6 +1271,7 @@ function renderCt(box){
       <div class="kpis"><div class="kpi hot"><span class="l">Vues cette semaine</span><span class="v">${fmt(wv)}</span><span class="s">TikTok + Instagram</span></div><div class="kpi"><span class="l">Vues depuis le début</span><span class="v">${fmt(all)}</span><span class="s">${sn ? "chez nous depuis le "+frL(sn) : "TikTok + Instagram"}</span></div></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px">
         <label class="f">💬 Pseudo Discord<input value="${esc(u)}" readonly></label>
+        <label class="f">🪪 Nom et prénom<input value="${esc(c.nom||"")}" placeholder="pas encore renseigné" readonly></label>
         <label class="f">📞 Numéro de téléphone<input id="ctPhone" value="${esc(c.phone||"")}" placeholder="06 12 34 56 78" inputmode="tel" autocomplete="off"></label>
         <label class="f">👻 Snapchat<input id="ctSnap" value="${esc(c.snap||"")}" placeholder="pseudo Snapchat" autocomplete="off"></label>
         <label class="f">📸 Instagram<input id="ctInsta" value="${esc(c.insta||"")}" placeholder="pseudo Instagram" autocomplete="off"></label>
