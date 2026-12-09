@@ -2321,7 +2321,7 @@ function lvWheel(names, rot, sid){
   return W_CSS + `<div style="position:relative;width:min(360px,88vw);margin:6px auto 0;padding-top:16px">
     <svg id="${id}P" viewBox="-20 -6 40 56" style="position:absolute;left:50%;top:0;width:36px;margin-left:-18px;z-index:3;transform-origin:18px 9px;filter:drop-shadow(0 3px 3px #0009)"><path d="M0 46 L-13 7 A13.6 13.6 0 1 1 13 7 Z" fill="#e63946" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cy="4" r="5" fill="#f5c542" stroke="#111" stroke-width="1.5"/></svg>
     <div id="${id}B" style="position:relative"><svg viewBox="-178 -178 356 356" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><circle r="176" fill="#1b1b1b"/><circle r="170" fill="none" stroke="#f5c542" stroke-width="3"/>${bulbs}<circle r="${R+6}" fill="#111"/></svg>
-    <svg id="${id}" data-pegs="${PG}" viewBox="-178 -178 356 356" style="position:relative;width:100%;display:block;transform:rotate(${rot==null ? LVROT : rot}deg);will-change:transform"><defs><radialGradient id="${id}Sh"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient></defs>${sl}<circle r="${R}" fill="url(#${id}Sh)" style="pointer-events:none"/><circle r="${R}" fill="none" stroke="#f5c542" stroke-width="4"/>${pegs}<circle r="26" fill="#111" stroke="#f5c542" stroke-width="4"/><circle r="9" fill="#f5c542"/></svg></div>
+    <svg id="${id}" data-pegs="${PG}" data-n="${n}" viewBox="-178 -178 356 356" style="position:relative;width:100%;display:block;transform:rotate(${rot==null ? LVROT : rot}deg);will-change:transform"><defs><radialGradient id="${id}Sh"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient></defs>${sl}<circle r="${R}" fill="url(#${id}Sh)" style="pointer-events:none"/><circle r="${R}" fill="none" stroke="#f5c542" stroke-width="4"/>${pegs}<circle r="26" fill="#111" stroke="#f5c542" stroke-width="4"/><circle r="9" fill="#f5c542"/></svg></div>
     <div style="text-align:center;margin-top:6px"><button type="button" class="out-btn" data-wmute style="font-size:12px;padding:4px 10px">${mute ? "🔇 Son coupé" : "🔊 Son activé"}</button></div></div>`;
 }
 let WAC = null;
@@ -2332,21 +2332,28 @@ function wTick(v){ const ac = WAC; if (!ac || !wSnd()) return; try { const t = a
   const len = Math.floor(ac.sampleRate*0.025), bf = ac.createBuffer(1, len, ac.sampleRate), d = bf.getChannelData(0); for (let i=0;i<len;i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/len, 3);
   const ns = ac.createBufferSource(), bp = ac.createBiquadFilter(), g2 = ac.createGain(); ns.buffer = bf; bp.type = "bandpass"; bp.frequency.value = 2600; bp.Q.value = 1.2; g2.gain.value = 0.55*v; ns.connect(bp); bp.connect(g2); g2.connect(ac.destination); ns.start(t); } catch(_){} }
 function wWin(){ const ac = WAC; if (!ac || !wSnd()) return; try { const t = ac.currentTime; [[523.25,0],[659.25,.11],[783.99,.22],[1046.5,.33],[783.99,.5],[1046.5,.6]].forEach(([f,dt],k) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = k%2 ? "triangle" : "square"; o.frequency.value = f; const s0 = t+dt, d0 = k===5 ? 0.9 : 0.16; g.gain.setValueAtTime(0.0001, s0); g.gain.exponentialRampToValueAtTime(0.13, s0+0.01); g.gain.exponentialRampToValueAtTime(0.0001, s0+d0); o.connect(g); g.connect(ac.destination); o.start(s0); o.stop(s0+d0+0.05); }); } catch(_){} }
-// rotation animée image par image : départ avec petit recul, lancée rapide puis long ralenti ; la flèche saute et un « clac » sonne à chaque picot qui passe
+// Daniel 09/12 23h58 : roue façon casino : petit recul, lancée, ~11 s de freinage de plus en plus lent (suspense), l'aiguille accroche chaque picot (poussée puis claque),
+// la roue dépasse un poil puis revient doucement en arrière avant de s'arrêter. Le gagnant reste celui tiré au sort (le retour reste dans la même case).
 function wheelSpin(sid, target, ms){ return new Promise(res => {
   const svg = $(sid); if (!svg) return setTimeout(res, ms);
-  const PG = +svg.dataset.pegs || 24, step = 360/PG, ptr = $(sid+"P"), box = $(sid+"B"), WU = 380, BACK = 9;
+  const PG = +svg.dataset.pegs || 24, n = +svg.dataset.n || PG, step = 360/PG, ptr = $(sid+"P"), box = $(sid+"B");
+  const WU = 450, BACK = 10, SET = 1600, ov = Math.min(6, 0.17*360/n), END = target + ov;
   if (box) box.classList.add("wspin");
-  svg.style.transition = "none"; svg.querySelectorAll(".wwin").forEach(x => x.classList.remove("wwin"));
-  const t0 = performance.now(); let last = 0, lastS = 0;
-  const flap = (sp) => { if (!ptr) return; ptr.style.transition = "none"; ptr.style.transform = `rotate(${-Math.min(30, 12+sp*2)}deg)`; void ptr.getBoundingClientRect(); ptr.style.transition = "transform .14s cubic-bezier(.3,1.6,.5,1)"; ptr.style.transform = "rotate(0deg)"; };
-  (function f(now){ const el = now - t0; let ang;
-    if (el < WU) { ang = -BACK*Math.sin((el/WU)*Math.PI/2); }
-    else { const p = Math.min(1, (el-WU)/ms); ang = -BACK + (target+BACK)*(1-Math.pow(1-p, 4)); }
+  svg.style.transition = "none"; if (ptr) ptr.style.transition = "none"; svg.querySelectorAll(".wwin").forEach(x => x.classList.remove("wwin"));
+  const t0 = performance.now(); let prev = 0, last = 0, lastS = 0, snapA = 0, snapT = -1e9, pa = 0;
+  (function f(now){ const el = now - t0; let ang, p = 0;
+    if (el < WU) ang = -BACK*Math.sin((el/WU)*Math.PI/2);
+    else if (el < WU + ms) { p = (el-WU)/ms; ang = -BACK + (END+BACK)*(1-Math.pow(1-p, 4)); }
+    else { const q = Math.min(1, (el-WU-ms)/SET); p = 1; ang = target + ov*Math.pow(1-q, 2)*Math.cos(2.5*Math.PI*q); }
     svg.style.transform = `rotate(${ang}deg)`;
-    const pg = Math.floor(ang/step);
-    if (pg !== last) { const sp = Math.abs(pg-last); last = pg; if (now - lastS > 28) { lastS = now; flap(sp); const p = Math.max(0, Math.min(1, (el-WU)/ms)); wTick(0.45 + 0.55*(1-p)); } }
-    if (el < WU + ms) requestAnimationFrame(f);
+    const sp = Math.abs(ang - prev), fwd = ang >= prev; prev = ang;
+    const pg = Math.floor(ang/step), ph = (((ang % step) + step) % step)/step;
+    if (pg !== last) { last = pg; snapA = sp > step*0.35 ? (fwd ? -14 : 14) : pa; snapT = now; if (now - lastS > 28) { lastS = now; wTick(0.45 + 0.55*Math.min(1, 1.2 - p)); } }
+    const dt = now - snapT, spring = snapA*Math.exp(-dt/110)*Math.cos(dt/38);
+    let push = 0; if (sp < step*0.35) push = fwd ? (ph > 0.55 ? -26*Math.pow((ph-0.55)/0.45, 1.4) : 0) : (ph < 0.45 ? 26*Math.pow((0.45-ph)/0.45, 1.4) : 0);
+    pa = Math.abs(push) > Math.abs(spring) ? push : spring;
+    if (ptr) ptr.style.transform = `rotate(${pa.toFixed(2)}deg)`;
+    if (el < WU + ms + SET) requestAnimationFrame(f);
     else { svg.style.transform = `rotate(${target}deg)`; if (ptr) ptr.style.transform = "rotate(0deg)"; if (box) box.classList.remove("wspin"); res(); } })(t0);
 }); }
 function wHi(sid, k){ const s = $(sid); const p = s && s.querySelector(`[data-k="${k}"]`); if (p) p.classList.add("wwin"); }
@@ -2537,7 +2544,7 @@ document.addEventListener("click", async e => {
     const n = left.length, idx = rnd(n), a = 360/n, mid = idx*a + a/2;
     const tgt = 360*8 + (360 - mid) + (Math.random()-0.5)*a*0.6;
     const w = $("dwName"); if (w) w.textContent = "🎡 …";
-    await wheelSpin("dwSvg", tgt, 7000); wHi("dwSvg", idx); wWin();
+    await wheelSpin("dwSvg", tgt, 11000); wHi("dwSvg", idx); wWin();
     const u = left[idx]; { const w2 = $("dwName"); if (w2) w2.textContent = "🏆 " + [...C.win, u].join(" · "); } lvParty();
     await new Promise(r => setTimeout(r, 2500));
     if (!C.win.includes(u)) C.win.push(u); dwDraftSave(); DWBUSY = false; dwR(); return;
@@ -2582,7 +2589,7 @@ document.addEventListener("click", async e => {
   if (TAB!=="live") return;
   const t = e.target.closest && e.target.closest("[data-lvadd],[data-lvdel],[data-lvn],[data-lvopen],#lvNew,#lvSave,#lvVal,#lvSpin,#lvConfirm,#lvClip,#lvRef,#lvPasteGo,#lvShare,#lvCancel,#lvClear,#lvToDay"); if (!t) return;
   const C = LVCUR;
-  if (t.id==="lvToDay") { const n = lvToDay(); if (n===-2) { LVMSG = "La roue du jour de ce jour-là est déjà validée."; lvR(); return; } DWMSG = n > 0 ? "✅ "+n+" présent(s) du live ajouté(s) à la roue." : "Les présents du live sont déjà tous sur la roue."; TAB = "roue"; setTabs(); renderMe(); window.scrollTo({top:0}); return; }
+  if (t.id==="lvToDay") { const n = lvToDay(); if (n===-2) { LVMSG = "La roue du jour de ce jour-là est déjà validée."; lvR(); return; } DWMSG = (n > 0 ? "✅ "+n+" présent(s) du live ajouté(s) à la roue" : "Les présents du live sont déjà tous sur la roue") + ", en plus de ceux qui ont posté (" + dwLists().pool.length + " sur la roue en tout)."; TAB = "roue"; setTabs(); renderMe(); window.scrollTo({top:0}); return; }
   if (t.id==="lvClip") {
     try { const items = await navigator.clipboard.read(); const imgs = [];
       for (const it of items) { const ty = it.types.find(x => x.startsWith("image/")); if (ty) { const bl = await it.getType(ty); imgs.push(new File([bl], "capture.png", {type: ty})); } }
@@ -2614,7 +2621,7 @@ document.addEventListener("click", async e => {
       const idx = rnd(pool.length), n = pool.length, a = 360/n, mid = idx*a + a/2;
       const tgt = 360*8 + (360 - mid) + (rnd(Math.max(1,Math.floor(a*0.6))) - a*0.3); LVROT = LVN===1 ? tgt % 360 : 0;
       const w = $("lvWheel"); if (w) w.textContent = "🎡 …";
-      await wheelSpin("lvSvg", tgt, 7000); wHi("lvSvg", idx); wWin();
+      await wheelSpin("lvSvg", tgt, 11000); wHi("lvSvg", idx); wWin();
       win.push(pool[idx]); if (w) w.textContent = "🏆 " + win.join(" · ");
       pool.splice(idx,1);
       if (k < LVN-1) { await new Promise(r => setTimeout(r, 1500)); const sv = $("lvSvg"); if (sv && sv.parentNode) { sv.parentNode.outerHTML = lvWheel(pool); } }
