@@ -120,4 +120,4 @@ function media(p){if(p.art)return '<div class="art" style="background:var(--soft
 function num(s){return parseFloat(s.replace(/[^0-9,]/g,"").replace(",","."))||0}
 var t=0;document.getElementById("lines").innerHTML=L.map(function(l){var p=P[l[0]];t+=num(p.p)*l[1];return '<div class="line"><figure>'+media(p)+'</figure><div><b>'+p.n+'</b><small>'+p.s+'</small><span class="qty"><span>−</span><span>'+l[1]+'</span><span>+</span></span><a class="rm" href="#">Retirer</a></div><b>'+p.p+'</b></div>'}).join("");
 var f=t.toFixed(2).replace(".",",").replace(",00","")+" €";document.getElementById("st").textContent=f;document.getElementById("tt").textContent=f;document.getElementById("nb").textContent=L.length;
-</script></body></html>
+</script><script src="../assets/enhance.js" defer></script></body></html>

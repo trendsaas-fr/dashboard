@@ -131,4 +131,4 @@ document.getElementById("also").innerHTML=P.map(function(x,j){return [x,j]}).fil
 if(p.col){var sw=document.querySelector(".sw");if(sw){sw.querySelectorAll("i").forEach(function(x,j){x.classList.toggle("on",j==p.col[1])});var o=sw.previousElementSibling;if(o&&o.querySelector("span"))o.querySelector("span").textContent=p.col[0]}}
 document.querySelectorAll(".sz,.sw").forEach(function(r){r.addEventListener("click",function(e){if(e.target.parentNode!==r)return;r.querySelectorAll(".on").forEach(function(x){x.classList.remove("on")});e.target.classList.add("on")})});
 document.getElementById("add").onclick=function(){try{localStorage.setItem(ID+"-cart",i)}catch(e){}document.getElementById("nb").textContent="2";var t=document.getElementById("toast");t.classList.add("on");setTimeout(function(){t.classList.remove("on")},2600)};
-</script></body></html>
+</script><script src="../assets/enhance.js" defer></script></body></html>
