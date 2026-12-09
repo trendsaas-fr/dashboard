@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tapcarte — La carte de visite qui tient dans un tap</title>
+<meta name="robots" content="noindex" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<!-- Inspiration de structure : les grandes marques de cartes de visite NFC (héros avec démo animée, bande de métiers,
+     « avant / avec », 3 étapes avec téléphones animés, chiffres, 2 offres, FAQ, appel final sombre).
+     Textes, marque, photos et prix : à nous (fictifs). -->
+<style>
+:root { --ink:#0b0c0e; --mute:#5f636b; --bg:#f4f4f2; --line:rgba(11,12,14,.1); --menthe:#2fdca6; --menthe2:#dff9ef;
+  --f:"Inter Tight",system-ui,sans-serif; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:#fff; color:var(--ink); font:400 16px/1.55 var(--f); -webkit-font-smoothing:antialiased; }
+img { display:block; width:100%; height:100%; object-fit:cover; }
+a { color:inherit; text-decoration:none; }
+.wrap { max-width:1240px; margin:0 auto; padding:0 28px; }
+.top { background:var(--ink); color:#fff; text-align:center; font:500 13px/1 var(--f); padding:11px; }
+header { position:sticky; top:0; z-index:30; background:rgba(255,255,255,.92); backdrop-filter:blur(12px); }
+.hd { display:flex; align-items:center; gap:28px; height:68px; }
+.logo { display:flex; align-items:center; gap:9px; font:800 22px/1 var(--f); letter-spacing:-.04em; }
+.logo svg { width:28px; height:28px; }
+.nav { display:flex; gap:24px; font:500 14.5px/1 var(--f); color:#2b2e33; }
+.hr { margin-left:auto; display:flex; gap:16px; align-items:center; font:500 14.5px/1 var(--f); }
+.b { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:46px; padding:0 22px; border-radius:99px; font:600 15px/1 var(--f); }
+.b.k { background:var(--ink); color:#fff; }
+.b.w { background:#fff; color:var(--ink); }
+.lnk { font:600 15px/1 var(--f); border-bottom:1.5px solid; padding-bottom:3px; }
+
+/* héros */
+.hero { margin-top:8px; background:var(--bg); border-radius:28px; display:grid; grid-template-columns:1fr 1.05fr; overflow:hidden; min-height:600px; }
+.hero-t { padding:70px 56px; display:flex; flex-direction:column; justify-content:center; }
+.eb { font:600 13px/1 var(--f); color:var(--mute); margin-bottom:18px; }
+.hero h1 { font:800 clamp(42px, 4.8vw, 66px)/.98 var(--f); letter-spacing:-.045em; }
+.hero p { color:#3d4148; font-size:18px; margin:22px 0 30px; max-width:440px; }
+.hero .acts { display:flex; gap:22px; align-items:center; flex-wrap:wrap; }
+.hero-v { position:relative; overflow:hidden; background:#222; }
+.hero-v > img { opacity:.92; }
+.hero-v::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg, rgba(0,0,0,.35), rgba(0,0,0,0) 50%); }
+
+/* démo animée (boucle 7 s) */
+.demo { position:absolute; z-index:3; right:9%; bottom:-40px; width:270px; height:540px; }
+.tel { position:absolute; inset:0; border-radius:44px; background:#0b0c0e; padding:10px; box-shadow:0 40px 80px rgba(0,0,0,.45); }
+.ecran { position:relative; width:100%; height:100%; border-radius:35px; overflow:hidden; background:#fff; }
+.ilot { position:absolute; top:10px; left:50%; width:84px; height:24px; margin-left:-42px; background:#0b0c0e; border-radius:14px; z-index:5; }
+.verrou { position:absolute; inset:0; background:linear-gradient(180deg, #2a2d33, #121316); color:#fff; text-align:center; padding-top:76px; font:300 64px/1 var(--f); animation:verrou 7s infinite; }
+.verrou small { display:block; font:500 14px/1 var(--f); opacity:.7; margin-bottom:6px; }
+@keyframes verrou { 0%, 30% { opacity:1; } 36%, 92% { opacity:0; } 100% { opacity:1; } }
+.profil { position:absolute; inset:0; animation:profil 7s infinite; }
+@keyframes profil { 0%, 30% { opacity:0; transform:translateY(20px); } 38%, 92% { opacity:1; transform:none; } 100% { opacity:0; } }
+.couv { height:120px; background:url(../assets/sites/tapcarte-salon.webp) center/cover; }
+.av { position:absolute; top:84px; left:50%; margin-left:-40px; width:80px; height:80px; border-radius:50%; border:4px solid #fff; background:var(--ink); color:#fff; display:grid; place-items:center; font:700 26px/1 var(--f); }
+.profil h4 { text-align:center; margin-top:52px; font:700 19px/1.2 var(--f); }
+.profil .m { text-align:center; color:var(--mute); font-size:12.5px; }
+.bt { margin:10px 16px 0; height:42px; border-radius:12px; background:var(--bg); display:flex; align-items:center; gap:10px; padding:0 14px; font:600 13px/1 var(--f); }
+.bt.p { background:var(--ink); color:#fff; margin-top:16px; }
+.bt i { width:18px; height:18px; border-radius:5px; background:var(--menthe); flex:none; }
+.carte { position:absolute; z-index:4; left:-210px; top:250px; width:230px; height:142px; border-radius:16px; background:linear-gradient(135deg, #1b1d22, #050506); color:#fff; padding:16px; box-shadow:0 24px 50px rgba(0,0,0,.5); animation:carte 7s infinite cubic-bezier(.2,.8,.2,1); }
+.carte b { font:800 14px/1 var(--f); letter-spacing:.12em; }
+.carte span { position:absolute; left:16px; bottom:14px; font:700 17px/1.1 var(--f); }
+.carte span small { display:block; font:500 11px var(--f); opacity:.6; }
+.carte svg { position:absolute; right:14px; top:12px; width:24px; height:24px; }
+@keyframes carte { 0% { transform:translate(-160px, 60px) rotate(-26deg); opacity:0; } 10% { opacity:1; } 26%, 34% { transform:translate(20px, 0) rotate(-10deg); } 48%, 100% { transform:translate(-30px, 40px) rotate(-14deg); opacity:1; } }
+.onde { position:absolute; z-index:3; left:-40px; top:220px; width:200px; height:200px; border-radius:50%; border:3px solid var(--menthe); opacity:0; animation:onde 7s infinite; }
+.onde.d { animation-delay:.25s; }
+@keyframes onde { 0%, 27% { opacity:0; transform:scale(.4); } 29% { opacity:1; } 45%, 100% { opacity:0; transform:scale(1.8); } }
+.toast { position:absolute; z-index:6; left:-150px; bottom:90px; display:flex; align-items:center; gap:12px; background:#fff; border-radius:16px; padding:12px 18px 12px 12px; box-shadow:0 20px 50px rgba(0,0,0,.3); animation:toast 7s infinite; white-space:nowrap; }
+.toast i { width:36px; height:36px; border-radius:10px; background:var(--menthe); display:grid; place-items:center; font-style:normal; font-weight:800; }
+.toast b { display:block; font:700 14.5px/1.2 var(--f); }
+.toast small { color:var(--mute); font-size:12px; }
+@keyframes toast { 0%, 46% { opacity:0; transform:translateY(16px) scale(.96); } 52%, 90% { opacity:1; transform:none; } 100% { opacity:0; } }
+
+/* bande des métiers */
+.trust { text-align:center; margin:34px 0 0; color:var(--mute); font:500 14px/1 var(--f); }
+.mq { overflow:hidden; margin-top:18px; mask:linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.mq div { display:flex; gap:56px; width:max-content; animation:mq 30s linear infinite; font:700 20px/1 var(--f); color:#9a9ea6; letter-spacing:-.02em; }
+@keyframes mq { to { transform:translateX(-50%); } }
+
+/* titres */
+.sec { margin-top:110px; }
+.st { text-align:center; max-width:760px; margin:0 auto 38px; }
+.st h2 { font:800 clamp(34px, 4vw, 52px)/1.02 var(--f); letter-spacing:-.045em; }
+.st p { color:var(--mute); font-size:18px; margin-top:12px; }
+
+/* avant / avec */
+.aa { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.aa > div { background:var(--bg); border-radius:22px; padding:28px; }
+.aa .lab { font:700 11.5px/1 var(--f); letter-spacing:.12em; text-transform:uppercase; color:var(--mute); }
+.aa h3 { font:700 21px/1.2 var(--f); letter-spacing:-.02em; margin:8px 0 14px; }
+.aa blockquote { display:flex; gap:12px; font-size:15px; color:#2b2e33; }
+.aa blockquote img { width:40px; height:40px; border-radius:50%; flex:none; }
+.aa .avec { margin-top:18px; padding-top:16px; border-top:1px solid var(--line); font:600 15px/1.4 var(--f); }
+.aa .avec::before { content:"✓ AVEC TAPCARTE"; display:block; font:700 11.5px/1 var(--f); letter-spacing:.12em; color:#16a679; margin-bottom:8px; }
+
+/* étapes */
+.steps { display:grid; gap:16px; }
+.step { display:grid; grid-template-columns:1fr 1fr; background:var(--bg); border-radius:28px; overflow:hidden; min-height:480px; }
+.step:nth-child(even) .stt { order:2; }
+.stt { padding:56px; display:flex; flex-direction:column; justify-content:center; }
+.num { font:700 13px/1 var(--f); color:var(--mute); margin-bottom:14px; }
+.stt h3 { font:800 clamp(30px, 3.2vw, 42px)/1.02 var(--f); letter-spacing:-.04em; }
+.stt p { color:var(--mute); font-size:17px; margin:14px 0 18px; max-width:400px; }
+.stt li { list-style:none; font:500 15px/1.4 var(--f); margin:8px 0; }
+.stt li::before { content:"✓"; color:#16a679; font-weight:800; margin-right:10px; }
+.stv { display:grid; place-items:center; background:#e9e9e6; position:relative; overflow:hidden; }
+.mini { width:230px; height:440px; border-radius:38px; background:#0b0c0e; padding:9px; box-shadow:0 30px 60px rgba(0,0,0,.25); }
+.mini .ecran { border-radius:30px; padding:44px 14px 14px; }
+.notif { background:#f1f1ee; border-radius:14px; padding:10px 12px; font-size:12px; margin-bottom:8px; animation:tombe 6s infinite both; }
+.notif b { display:block; font-size:12.5px; }
+.notif:nth-child(2) { animation-delay:.6s; } .notif:nth-child(3) { animation-delay:1.2s; }
+@keyframes tombe { 0% { opacity:0; transform:translateY(-14px); } 10%, 88% { opacity:1; transform:none; } 100% { opacity:0; } }
+.cal { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-top:10px; }
+.cal span { height:34px; border-radius:9px; background:#f1f1ee; display:grid; place-items:center; font:600 12px var(--f); }
+.cal span.on { animation:choix 6s infinite; }
+@keyframes choix { 0%, 30% { background:#f1f1ee; color:var(--ink); } 36%, 90% { background:var(--ink); color:#fff; } 100% { background:#f1f1ee; } }
+.okr { margin-top:12px; height:40px; border-radius:11px; background:var(--menthe); display:grid; place-items:center; font:700 13px var(--f); animation:okr 6s infinite; }
+@keyframes okr { 0%, 44% { opacity:0; transform:translateY(8px); } 52%, 90% { opacity:1; transform:none; } 100% { opacity:0; } }
+.etoiles { display:flex; gap:6px; justify-content:center; margin:24px 0 10px; font-size:28px; }
+.etoiles i { font-style:normal; color:#d8d8d4; animation:etoile 6s infinite; }
+.etoiles i:nth-child(2) { animation-delay:.15s; } .etoiles i:nth-child(3) { animation-delay:.3s; } .etoiles i:nth-child(4) { animation-delay:.45s; } .etoiles i:nth-child(5) { animation-delay:.6s; }
+@keyframes etoile { 0%, 20% { color:#d8d8d4; transform:scale(1); } 26% { color:#f5b301; transform:scale(1.25); } 32%, 90% { color:#f5b301; transform:scale(1); } 100% { color:#d8d8d4; } }
+
+/* chiffres */
+.stats { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; }
+.stat { border:1px solid var(--line); border-radius:20px; padding:24px; }
+.stat .lab { font:600 12px/1 var(--f); color:var(--mute); }
+.stat b { display:block; font:800 54px/1 var(--f); letter-spacing:-.05em; margin:14px 0 8px; }
+.stat p { font-size:14.5px; color:var(--mute); }
+
+/* offres */
+.offres { display:grid; grid-template-columns:1fr 1fr; gap:16px; max-width:900px; margin:0 auto; }
+.of { border:1px solid var(--line); border-radius:24px; padding:30px; }
+.of.k { border:2px solid var(--ink); position:relative; }
+.of .tag { position:absolute; top:-12px; left:30px; background:var(--ink); color:#fff; font:700 11px/1 var(--f); letter-spacing:.1em; padding:7px 10px; border-radius:6px; }
+.of h3 { font:700 20px/1.2 var(--f); }
+.of .px { font:800 40px/1 var(--f); letter-spacing:-.04em; margin:12px 0 4px; }
+.of .px small { font:500 15px var(--f); color:var(--mute); letter-spacing:0; }
+.of li { list-style:none; margin:9px 0; font-size:15px; }
+.of li::before { content:"✓"; color:#16a679; font-weight:800; margin-right:10px; }
+.of .b { width:100%; margin-top:16px; }
+
+/* FAQ */
+.faq { display:grid; grid-template-columns:1fr 1fr; gap:12px; max-width:1000px; margin:0 auto; }
+.faq details { border:1px solid var(--line); border-radius:16px; padding:18px 20px; }
+.faq summary { font:600 16px/1.3 var(--f); cursor:pointer; list-style:none; display:flex; justify-content:space-between; }
+.faq summary::after { content:"+"; font-size:20px; }
+.faq p { color:var(--mute); margin-top:10px; font-size:15px; }
+
+/* appel final */
+.fin { position:relative; margin-top:110px; border-radius:28px; overflow:hidden; color:#fff; text-align:center; padding:110px 24px; }
+.fin img { position:absolute; inset:0; filter:grayscale(1) brightness(.35); }
+.fin > div { position:relative; }
+.fin h2 { font:800 clamp(36px, 4.4vw, 58px)/1 var(--f); letter-spacing:-.045em; max-width:740px; margin:0 auto; }
+.fin p { opacity:.75; max-width:520px; margin:18px auto 28px; }
+
+footer { background:var(--ink); color:#c9cbd0; margin-top:28px; padding:60px 0 40px; }
+.ft { display:grid; grid-template-columns:1.6fr repeat(4, 1fr); gap:28px; font-size:14px; }
+.ft h4 { color:#fff; font:600 14px var(--f); margin-bottom:12px; }
+.ft li { list-style:none; margin:7px 0; }
+.ft .logo { color:#fff; margin-bottom:10px; }
+
+@media (max-width: 900px) {
+  .wrap { padding:0 14px; }
+  .nav, .hr .lnk { display:none; }
+  .hero, .step, .aa, .offres, .faq { grid-template-columns:1fr; }
+  .step:nth-child(even) .stt { order:0; }
+  .hero-t { padding:40px 22px; }
+  .hero-v { min-height:520px; }
+  .demo { right:50%; margin-right:-110px; transform:scale(.82); transform-origin:50% 100%; bottom:-50px; }
+  .stt { padding:36px 22px; }
+  .stv { min-height:480px; }
+  .stats { grid-template-columns:1fr 1fr; }
+  .ft { grid-template-columns:1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation:none !important; transition:none !important; }
+  .verrou { opacity:0; } .profil, .toast, .okr { opacity:1; transform:none; } .carte { transform:translate(-30px, 40px) rotate(-14deg); }
+  .etoiles i { color:#f5b301; } .cal span.on { background:var(--ink); color:#fff; }
+}
+</style>
+</head>
+<body>
+<div class="top">Offre de Noël : ton logo gravé sur la carte, offert jusqu'au 20 décembre.</div>
+<header><div class="wrap hd">
+  <a class="logo" href="#"><svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="15" height="13" rx="3" fill="#0b0c0e"/><path d="M19.5 8.5a5 5 0 0 1 0 7M21.8 6.5a8.5 8.5 0 0 1 0 11" fill="none" stroke="#2fdca6" stroke-width="1.8" stroke-linecap="round"/><path d="M6 10h6M6 13.5h4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>Tapcarte</a>
+  <nav class="nav"><a href="#etapes">Comment ça marche</a><a href="#offres">Cartes</a><a href="#offres">Tarifs</a><a href="#avis">Avis</a><a href="#faq">FAQ</a></nav>
+  <div class="hr"><a class="lnk" href="#">Se connecter</a><a class="b k" href="#offres">Commander ma carte</a></div>
+</div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="hero-t">
+      <div class="eb">Pour les indépendants et les commerces</div>
+      <h1>Chaque client repart avec ton numéro. Pas avec une carte qu'il perd.</h1>
+      <p>Il approche son téléphone de ta carte : ton contact, ta prise de rendez-vous et ton lien d'avis Google s'ouvrent. Sans appli.</p>
+      <div class="acts"><a class="b k" href="#offres">Commander ma carte</a><a class="lnk" href="#etapes">Voir comment ça marche →</a></div>
+    </div>
+    <div class="hero-v">
+      <img src="../assets/sites/tapcarte-barbier.webp" alt="Barbier au travail" style="object-position:50% 30%" />
+      <div class="demo">
+        <div class="onde"></div><div class="onde d"></div>
+        <div class="carte"><b>SALON NADIA</b><svg viewBox="0 0 24 24"><path d="M8 8.5a5 5 0 0 1 0 7M11 6.5a8.5 8.5 0 0 1 0 11M14 4.5a12 12 0 0 1 0 15" fill="none" stroke="#2fdca6" stroke-width="1.8" stroke-linecap="round"/></svg><span>Nadia Benali<small>Coiffeuse</small></span></div>
+        <div class="tel"><div class="ecran"><div class="ilot"></div>
+          <div class="verrou"><small>Samedi 6 décembre</small>9:41</div>
+          <div class="profil"><div class="couv"></div><div class="av">NB</div><h4>Nadia Benali</h4><div class="m">Coiffeuse · Salon Nadia, Bordeaux</div>
+            <div class="bt p"><i></i>Enregistrer le contact</div><div class="bt"><i></i>Prendre rendez-vous</div><div class="bt"><i></i>Laisser un avis Google</div><div class="bt"><i></i>Instagram</div></div>
+        </div></div>
+        <div class="toast"><i>✓</i><div><b>Contact enregistré</b><small>dans le téléphone du client</small></div></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="trust">Déjà dans la poche de 8 000 pros en France</div>
+  <div class="mq"><div><span>Barbiers</span><span>Coiffeuses</span><span>Agents immobiliers</span><span>Coachs sportifs</span><span>Artisans</span><span>Photographes</span><span>Esthéticiennes</span><span>Restaurateurs</span><span>Barbiers</span><span>Coiffeuses</span><span>Agents immobiliers</span><span>Coachs sportifs</span><span>Artisans</span><span>Photographes</span><span>Esthéticiennes</span><span>Restaurateurs</span></div></div>
+
+  <section class="sec" id="avis">
+    <div class="st"><h2>Tu es bon avec tes clients. C'est après qu'ils t'oublient.</h2><p>Quatre problèmes que nos clients avaient avant. Et ce qui a changé.</p></div>
+    <div class="aa">
+      <div><div class="lab">Avant</div><h3>Ta carte finit au fond d'une poche.</h3><blockquote><img src="../assets/sites/tapcarte-shampoing.webp" alt="" />« Je distribuais 200 cartes par mois. Je ne sais pas combien m'ont rappelée. »</blockquote><div class="avec">Ton contact est enregistré dans son téléphone, pendant qu'il est encore devant toi.</div></div>
+      <div><div class="lab">Avant</div><h3>Les avis Google ne viennent pas.</h3><blockquote><img src="../assets/sites/tapcarte-fauteuils.webp" alt="" />« Tout le monde me disait “je te mets un avis”. Personne ne le faisait. »</blockquote><div class="avec">Un tap sur la carte, la page d'avis s'ouvre. 41 % des clients le font sur place.</div></div>
+      <div><div class="lab">Avant</div><h3>Tu changes de numéro, tu réimprimes tout.</h3><blockquote><img src="../assets/sites/tapcarte-salon.webp" alt="" />« 500 cartes à la poubelle quand j'ai changé de salon. »</blockquote><div class="avec">Tu modifies ta page en 10 secondes, toutes tes cartes suivent.</div></div>
+      <div><div class="lab">Avant</div><h3>Tu ne sais pas ce que ça rapporte.</h3><blockquote><img src="../assets/sites/tapcarte-barbier.webp" alt="" />« Je ne savais pas si mes cartes servaient à quelque chose. »</blockquote><div class="avec">Tu vois chaque tap, chaque contact enregistré, chaque avis laissé.</div></div>
+    </div>
+  </section>
+
+  <section class="sec" id="etapes">
+    <div class="st"><h2>Comment ça marche</h2><p>Trois gestes, aucune appli à installer.</p></div>
+    <div class="steps">
+      <div class="step"><div class="stt"><div class="num">1 · Le tap</div><h3>Ils tapent. Ton numéro est enregistré.</h3><p>La carte s'ouvre sur n'importe quel téléphone récent. Ton contact part avec ta photo, ton adresse et tes horaires.</p><ul><li>iPhone et Android, sans appli</li><li>QR code au dos pour les vieux téléphones</li></ul></div>
+        <div class="stv"><div class="mini"><div class="ecran"><div class="notif"><b>Contact enregistré</b>Nadia Benali · Coiffeuse</div><div class="notif"><b>Nouveau tap</b>Carte de Nadia · il y a 2 min</div><div class="notif"><b>Instagram suivi</b>@salon.nadia</div></div></div></div></div>
+      <div class="step"><div class="stt"><div class="num">2 · Le rendez-vous</div><h3>Ils réservent avant de partir.</h3><p>Ton lien de prise de rendez-vous est le deuxième bouton. Le prochain créneau se prend sur place.</p><ul><li>Marche avec ton agenda actuel</li><li>Rappel automatique par SMS</li></ul></div>
+        <div class="stv"><div class="mini"><div class="ecran"><b style="font-size:14px">Samedi 13 décembre</b><div class="cal"><span>9:00</span><span>9:30</span><span>10:00</span><span>10:30</span><span class="on">11:00</span><span>11:30</span><span>14:00</span><span>14:30</span><span>15:00</span></div><div class="okr">Rendez-vous confirmé</div></div></div></div></div>
+      <div class="step"><div class="stt"><div class="num">3 · L'avis</div><h3>Ils laissent un avis. Tout de suite.</h3><p>Le bouton d'avis Google ouvre directement la bonne page. Plus besoin de chercher ton salon.</p><ul><li>Lien direct vers ta fiche Google</li><li>Statistiques des avis dans ton espace</li></ul></div>
+        <div class="stv"><div class="mini"><div class="ecran" style="text-align:center"><b style="font-size:15px;display:block;margin-top:30px">Salon Nadia</b><span style="font-size:12px;color:#5f636b">Ton avis compte</span><div class="etoiles"><i>★</i><i>★</i><i>★</i><i>★</i><i>★</i></div><div class="notif" style="text-align:left;animation-delay:1.4s"><b>« Super coupe, accueil top ! »</b>Publié sur Google</div></div></div></div></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="st"><h2>Ce qui change dans les salons qui l'ont</h2></div>
+    <div class="stats">
+      <div class="stat"><div class="lab">Contacts gardés</div><b>×4</b><p>de clients qui enregistrent ton numéro.</p></div>
+      <div class="stat"><div class="lab">Avis Google</div><b>41 %</b><p>des clients laissent un avis sur place.</p></div>
+      <div class="stat"><div class="lab">Rendez-vous</div><b>+27 %</b><p>de rendez-vous repris avant de partir.</p></div>
+      <div class="stat"><div class="lab">Papier</div><b>0</b><p>carte à réimprimer quand tu changes d'info.</p></div>
+    </div>
+  </section>
+
+  <section class="sec" id="offres">
+    <div class="st"><h2>Deux façons de commencer</h2><p>La carte est à toi pour toujours. La page aussi.</p></div>
+    <div class="offres">
+      <div class="of"><h3>La carte</h3><div class="px">29 € <small>une fois</small></div><ul><li>Carte NFC + QR code</li><li>Ta page à vie, modifiable</li><li>Contact, rendez-vous, avis, réseaux</li></ul><a class="b w" href="#" style="border:1.5px solid var(--ink)">Choisir ma carte</a></div>
+      <div class="of k"><span class="tag">LE PLUS CHOISI</span><h3>Carte + Pro</h3><div class="px">4,90 € <small>/ mois</small></div><ul><li>Tout de la carte, offerte</li><li>Statistiques des taps et des avis</li><li>Ton logo gravé</li><li>Cartes pour ton équipe</li></ul><a class="b k" href="#">Commencer</a></div>
+    </div>
+  </section>
+
+  <section class="sec" id="faq">
+    <div class="st"><h2>Les questions qu'on nous pose</h2></div>
+    <div class="faq">
+      <details open><summary>Il faut une appli pour lire la carte ?</summary><p>Non. Le client approche son téléphone, la page s'ouvre dans son navigateur.</p></details>
+      <details open><summary>Et si le téléphone n'a pas le NFC ?</summary><p>Le QR code au dos fait exactement la même chose.</p></details>
+      <details><summary>Je peux changer mes infos ?</summary><p>Oui, à tout moment, depuis ton espace. Toutes tes cartes suivent.</p></details>
+      <details><summary>Je la perds, je fais quoi ?</summary><p>Tu la désactives en un clic et on t'en renvoie une.</p></details>
+    </div>
+  </section>
+
+  <section class="fin">
+    <img src="../assets/sites/tapcarte-salon.webp" alt="" />
+    <div><h2>Ta prochaine rencontre repart avec ton numéro.</h2><p>Livrée en 48 h, prête à taper dès l'ouverture de l'enveloppe.</p><a class="b w" href="#offres">Commander ma carte</a></div>
+  </section>
+</main>
+
+<footer><div class="wrap ft">
+  <div><div class="logo">Tapcarte</div><p>La carte de visite des pros qui veulent qu'on les rappelle.</p></div>
+  <div><h4>Produit</h4><ul><li>La carte</li><li>L'offre Pro</li><li>Équipes</li></ul></div>
+  <div><h4>Métiers</h4><ul><li>Coiffure</li><li>Immobilier</li><li>Artisans</li></ul></div>
+  <div><h4>Aide</h4><ul><li>FAQ</li><li>Livraison</li><li>Contact</li></ul></div>
+  <div><h4>Suivre</h4><ul><li>Instagram</li><li>TikTok</li><li>LinkedIn</li></ul></div>
+</div></footer>
+<script data-liens>(function(){var I="tapcarte";function L(a,u){a.setAttribute("href",u)}
+var k=0;document.querySelectorAll("a.card").forEach(function(a){L(a,I+"-produit.html?p="+(k++%6))});
+document.querySelectorAll("a").forEach(function(a){var h=a.getAttribute("href")||"";if(a.classList.contains("card"))return;if(h&&h!="#"&&h.charAt(0)=="#")return;var t=(a.textContent||"").toLowerCase();
+if(a.classList.contains("logo")){L(a,I+".html");return}
+if(/panier|ajouter|acheter|commander|choisir|commencer|passer/.test(t)){L(a,/panier/.test(t)&&!/ajouter/.test(t)?I+"-panier.html":I+"-produit.html?p=0");return}
+if(/histoire|maison|propos|lookbook|atelier|marque/.test(t)){L(a,I+"-a-propos.html");return}
+if(/aide|faq|contact|livraison|retour|entretien|guide|ingr|connecter/.test(t)){L(a,I+"-aide.html");return}
+L(a,I+"-boutique.html")});
+document.querySelectorAll("button").forEach(function(b){var t=(b.textContent||"").toLowerCase();if(/panier|ajouter|acheter|commander/.test(t))b.onclick=function(){location.href=I+"-produit.html?p=0"}});
+document.querySelectorAll(".look").forEach(function(a){L(a,I+"-produit.html?p=0")});})();</script>
+</body>
+</html>
